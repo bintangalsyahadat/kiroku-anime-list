@@ -2,106 +2,142 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class ApiController extends Controller
 {
-    public function GetAnime($url, $page = false, $limit = false)
-    {
-        // get all popular
-        $qpage = '&page=' . $page;
-        $qlimit = '&limit=' . $limit;
+    private const BASE_URL = 'https://api.tenrai.org/v1';
 
-        $respone = Http::get($url . (!empty($page) ? $qpage : '') . (!empty($limit) ? $qlimit : ''));
-        return $respone->successful() ? json_decode($respone->body()) : [];
+    /**
+     * Fetch JSON from Tenrai API with caching, timeout, and safe fallback.
+     */
+    private function fetchJson(string $url, int $ttlSeconds = 600, ?object $fallback = null)
+    {
+        $cacheKey = 'tenrai_' . md5($url);
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
+        try {
+            $response = Http::timeout(10)->get($url);
+            if ($response->successful()) {
+                $decoded = json_decode($response->body());
+                if ($decoded !== null) {
+                    Cache::put($cacheKey, $decoded, $ttlSeconds);
+                    return $decoded;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fall through to safe fallback
+        }
+
+        return $fallback ?? (object) ['data' => []];
     }
 
-    public function TopAnime($page)
+    private function emptyPaginatedFallback(): object
     {
-        // get top anime list
-        $respone = Http::get('https://api.jikan.moe/v4/watch/episodes/popular');
-        return $respone->successful() ? json_decode($respone->body()) : [];
+        return (object) [
+            'data' => [],
+            'pagination' => (object) ['last_visible_page' => 1],
+        ];
+    }
+
+    public function GetAnime($url, $page = false, $limit = false)
+    {
+        $url = str_replace('https://api.jikan.moe/v4', self::BASE_URL, $url);
+        $separator = str_contains($url, '?') ? '&' : '?';
+        $params = [];
+        if (!empty($page)) {
+            $params[] = 'page=' . (int) $page;
+        }
+        if (!empty($limit)) {
+            $params[] = 'limit=' . (int) $limit;
+        }
+        $fullUrl = $url . (!empty($params) ? $separator . implode('&', $params) : '');
+
+        return $this->fetchJson($fullUrl, 600, $this->emptyPaginatedFallback());
+    }
+
+    public function TopAnime($page = 1)
+    {
+        $page = !empty($page) ? (int) $page : 1;
+        return $this->fetchJson(self::BASE_URL . '/top/anime?page=' . $page, 600, $this->emptyPaginatedFallback());
     }
 
     public function genre()
     {
-        // get genre list
-        $respone = Http::get('https://api.jikan.moe/v4/genres/anime');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/genres/anime', 3600, (object) ['data' => []]);
     }
 
     public function AnimeDetail($id)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/full');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/full', 600, (object) ['data' => null]);
     }
 
     public function AnimeCharacter($id)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/characters');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/characters', 600, (object) ['data' => []]);
     }
 
     public function AnimeStaff($id)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/staff');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/staff', 600, (object) ['data' => []]);
     }
 
     public function AnimeStatistics($id)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/statistics');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/statistics', 600, (object) ['data' => null]);
     }
 
     public function Watch($id)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/videos');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/videos', 600, (object) ['data' => (object) ['episodes' => []]]);
     }
 
     public function AnimeVideos($id, $page)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/videos/episodes?page=' . $page);
-        return $respone->successful() ? json_decode($respone->body()) : [];
+        $page = !empty($page) ? (int) $page : 1;
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/videos/episodes?page=' . $page, 600, $this->emptyPaginatedFallback());
     }
 
     public function AnimeRelations($id)
     {
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/relations');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/relations', 600, (object) ['data' => []]);
     }
 
     public function Recomended($id)
     {
-        // recomended anime list
-        $respone = Http::get('https://api.jikan.moe/v4/anime/' . $id . '/recommendations');
-        return $respone->successful() ? json_decode($respone->body()) : json_decode('{"data": []}');
+        return $this->fetchJson(self::BASE_URL . '/anime/' . $id . '/recommendations', 600, (object) ['data' => []]);
     }
 
     public function Search($search, $genres)
     {
-        // get search anime list
-        $respone = Http::get('https://api.jikan.moe/v4/anime?q=' . $search . '&genres=' . $genres);
-        return $respone->successful() ? json_decode($respone->body()) : [];
+        $query = http_build_query([
+            'q' => $search,
+            'genres' => $genres,
+        ]);
+        return $this->fetchJson(self::BASE_URL . '/anime?' . $query, 300, (object) ['data' => []]);
     }
 
     public function FilterGenre($id, $search = false, $page = 1)
     {
-        // get filter genre anime list
-        $qpage = '&page=' . $page;
-        $qsearch = '&search=' . $search;
-        $respone = Http::get('https://api.jikan.moe/v4/anime?genres=' . $id . (!empty($search) ? $qsearch : '') . (!empty($page) ? $qpage : ''));
-        return $respone->successful() ? json_decode($respone->body()) : [];
+        $params = ['genres' => $id];
+        if (!empty($search)) {
+            $params['q'] = $search;
+        }
+        if (!empty($page)) {
+            $params['page'] = (int) $page;
+        }
+        return $this->fetchJson(self::BASE_URL . '/anime?' . http_build_query($params), 600, $this->emptyPaginatedFallback());
     }
 
     public function Pagination($page, $list)
     {
-        $current_page = isset($page) ? $page : 1;
-        $all_page = $list->pagination->last_visible_page;
-        $before = ($page <= $all_page) ? (int)$current_page - 1 : abort(404);
-        $after = ($page <= $all_page) ? (int)$current_page + 1 : abort(404);
+        $current_page = !empty($page) ? (int) $page : 1;
+        $all_page = $list->pagination->last_visible_page ?? 1;
+        $before = ($current_page <= $all_page) ? $current_page - 1 : abort(404);
+        $after = ($current_page <= $all_page) ? $current_page + 1 : abort(404);
 
         return array([
             'all_page' => $all_page,

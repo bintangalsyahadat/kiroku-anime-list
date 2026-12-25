@@ -15,35 +15,28 @@ class ListController extends Controller
         $api = new ApiController();
         $genres = $api->genre();
         $get_top_anime = $api->TopAnime(page: 1);
-        $image = '';
 
-        if ($get_top_anime) {
-            foreach (array_slice($get_top_anime->data, 1, 6) as $top_anime) {
-                $image .= $top_anime->entry->mal_id . ',' . $api->AnimeDetail($top_anime->entry->mal_id)->data->images->webp->large_image_url . '#';
-            }
-        }
         return view('home')
             ->with([
                 'title' => 'home',
-                'genres' => $genres->data,
+                'genres' => $genres->data ?? [],
                 'forbidden_genre' => $api->ForbiddenGenre(),
-                'all_anime' => $api->GetAnime(url: 'https://api.jikan.moe/v4/top/anime?filter=bypopularity', page: 1, limit: 6)->data,
-                'top_anime' => $get_top_anime ? array_slice($get_top_anime->data, 1, 6) : [],
-                'top_image' => explode('#', $image),
-                'this_season_anime' => $api->GetAnime(url: 'https://api.jikan.moe/v4/seasons/now?', page: 1, limit: 6)->data,
-                'next_season_anime' => $api->GetAnime(url: 'https://api.jikan.moe/v4/seasons/upcoming?', page: 1, limit: 6)->data,
+                'all_anime' => $api->GetAnime(url: 'https://api.tenrai.org/v1/top/anime?filter=bypopularity', page: 1, limit: 6)->data ?? [],
+                'top_anime' => !empty($get_top_anime->data) ? array_slice($get_top_anime->data, 0, 6) : [],
+                'this_season_anime' => $api->GetAnime(url: 'https://api.tenrai.org/v1/seasons/now', page: 1, limit: 6)->data ?? [],
+                'next_season_anime' => $api->GetAnime(url: 'https://api.tenrai.org/v1/seasons/upcoming', page: 1, limit: 6)->data ?? [],
             ]);
     }
 
     public function search(Request $request)
     {
-        $genre = '';
         $api = new ApiController();
-        $data = $api->Search(str_replace(' ', '%20', $request->search), $request->genre);
+        $data = $api->Search($request->search, $request->genre);
         $output = '';
 
-        foreach ($data->data as $key => $value) {
-            foreach ($value->genres as $item) {
+        foreach (($data->data ?? []) as $key => $value) {
+            $genre = '';
+            foreach (($value->genres ?? []) as $item) {
                 $genre .= $item->name . '#';
             }
 
@@ -74,14 +67,14 @@ class ListController extends Controller
     {
         $api = new ApiController();
         $genres = $api->genre();
-        $get_anime_list = $api->GetAnime(url: 'https://api.jikan.moe/v4/top/anime?filter=bypopularity', page: request('page'));
+        $get_anime_list = $api->GetAnime(url: 'https://api.tenrai.org/v1/top/anime?filter=bypopularity', page: request('page'));
 
         return view('anime')
             ->with([
-                'genres' => $genres ? $genres->data : [],
+                'genres' => $genres->data ?? [],
                 'forbidden_genre' => $api->ForbiddenGenre(),
                 'title' => 'ALL TIME POPULAR',
-                'data' => $get_anime_list->data,
+                'data' => $get_anime_list->data ?? [],
                 'pagination' => $api->Pagination(request('page'), $get_anime_list)[0]
             ]);
     }
@@ -92,40 +85,36 @@ class ListController extends Controller
         $genres = $api->genre();
 
         if ($data == 'top') {
-            $image = '';
             $get_top_anime = $api->TopAnime(request('page'));
-            foreach ($get_top_anime->data as $top_anime) {
-                $image .= $top_anime->entry->mal_id . ',' . $api->AnimeDetail($top_anime->entry->mal_id)->data->images->webp->large_image_url . '#';
-            }
-
             $title = "TOP ANIME";
-            $data = $get_top_anime->data;
+            $items = $get_top_anime->data ?? [];
             $pagination = $api->Pagination(request('page'), $get_top_anime)[0];
 
             return view('anime')
                 ->with([
-                    'genres' => $genres ? $genres->data : [],
+                    'genres' => $genres->data ?? [],
                     'forbidden_genre' => $api->ForbiddenGenre(),
                     'title' => $title,
-                    'data' => $data,
-                    'image' => explode('#', $image),
+                    'data' => $items,
                     'pagination' => $pagination
                 ]);
         } elseif ($data == 'this-season') {
             $title = "POPULAR THIS SEASON";
-            $get_this_season = $api->GetAnime(url: 'https://api.jikan.moe/v4/seasons/now?', page: request('page'));
-            $data = $get_this_season->data;
+            $get_this_season = $api->GetAnime(url: 'https://api.tenrai.org/v1/seasons/now', page: request('page'));
+            $data = $get_this_season->data ?? [];
             $pagination = $api->Pagination(request('page'), $get_this_season)[0];
         } elseif ($data == 'next-season') {
             $title = "POPULAR NEXT SEASON";
-            $get_next_season = $api->GetAnime(url: 'https://api.jikan.moe/v4/seasons/upcoming?', page: request('page'));
-            $data = $get_next_season->data;
+            $get_next_season = $api->GetAnime(url: 'https://api.tenrai.org/v1/seasons/upcoming', page: request('page'));
+            $data = $get_next_season->data ?? [];
             $pagination = $api->Pagination(request('page'), $get_next_season)[0];
+        } else {
+            abort(404);
         }
 
         return view('anime')
             ->with([
-                'genres' => $genres ? $genres->data : [],
+                'genres' => $genres->data ?? [],
                 'forbidden_genre' => $api->ForbiddenGenre(),
                 'title' => $title,
                 'data' => $data,
@@ -157,33 +146,41 @@ class ListController extends Controller
     public function Detail($id, $title)
     {
         $api = new ApiController();
+        $detail = $api->AnimeDetail($id)->data ?? null;
+        if (!$detail) {
+            abort(404);
+        }
 
         // Forbidden Genre
         $genre = '';
-        foreach ($api->AnimeDetail($id)->data->genres as $key => $value) {
+        foreach (($detail->genres ?? []) as $key => $value) {
             $genre .= $value->name . '#';
         }
 
         $list = '';
         $fav = '';
         if (Auth::check()) {
-            $list = AnimeList::where(['user_id' => auth()->user()->id, 'anime_id' => $api->AnimeDetail($id)->data->mal_id])->first();
-            $fav = AnimeFavorite::where(['user_id' => auth()->user()->id, 'anime_id' => $api->AnimeDetail($id)->data->mal_id])->first();
+            $list = AnimeList::where(['user_id' => auth()->user()->id, 'anime_id' => $detail->mal_id])->first();
+            $fav = AnimeFavorite::where(['user_id' => auth()->user()->id, 'anime_id' => $detail->mal_id])->first();
         }
 
         if (!array_intersect(explode('#', $genre), $api->ForbiddenGenre())) {
-            $char = $api->AnimeCharacter($id)->data;
+            $char = $api->AnimeCharacter($id)->data ?? [];
+            $staff = $api->AnimeStaff($id)->data ?? [];
+            $recomended = $api->Recomended($id)->data ?? [];
+            $watchEpisodes = $api->Watch($id)->data->episodes ?? [];
+
             return view('detail.overview')
                 ->with([
                     'title' => 'detail',
                     'list' => $list,
                     'fav' => $fav,
-                    'detail' => $api->AnimeDetail($id)->data,
-                    'characters' => isset($char) ? array_slice($char, 0, 6) : null,
-                    'staff' => array_slice($api->AnimeStaff($id)->data, 0, 4),
-                    'statistics' => $api->AnimeStatistics($id)->data,
-                    'recomended' => array_slice($api->Recomended($id)->data, 0, 6),
-                    'videos' => array_slice($api->Watch($id)->data->episodes, 0, 6),
+                    'detail' => $detail,
+                    'characters' => array_slice($char, 0, 6),
+                    'staff' => array_slice($staff, 0, 4),
+                    'statistics' => $api->AnimeStatistics($id)->data ?? null,
+                    'recomended' => array_slice($recomended, 0, 6),
+                    'videos' => array_slice($watchEpisodes, 0, 6),
                 ]);
         } else {
             return abort(404);
@@ -195,13 +192,14 @@ class ListController extends Controller
         $api = new ApiController();
         $output = '';
 
-        foreach ($api->AnimeRelations($request->id)->data as $key => $rel) {
+        foreach (($api->AnimeRelations($request->id)->data ?? []) as $key => $rel) {
             if ($rel->relation != 'Adaptation') {
-                foreach ($rel->entry as $item) {
+                foreach (($rel->entry ?? []) as $item) {
+                    $relImg = $api->AnimeDetail($item->mal_id)->data->images->webp->large_image_url ?? '';
                     $output .= '
                     <div class="me-2" title="' . $item->name . '" style="width: 120px">
                         <a href="' . url('anime/' . $item->mal_id . '/' . str_replace(' ', '_', $item->name)) . '" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                            <img src="' . $api->AnimeDetail($item->mal_id)->data->images->webp->large_image_url . '" class="img-fluid mb-2" style="height: 150px; object-fit:cover">
+                            <img src="' . $relImg . '" class="img-fluid mb-2" style="height: 150px; object-fit:cover">
                             <div class="text-gray fw-bold fs-small text-truncate" style="width: 120px">' . $item->name . '</div>
                         </a>
                     </div>
@@ -219,16 +217,21 @@ class ListController extends Controller
     public function DetailMenu($id, $title, $menu)
     {
         $api = new ApiController();
+        $detail = $api->AnimeDetail($id)->data ?? null;
+        if (!$detail) {
+            abort(404);
+        }
+
         $list = '';
         $fav = '';
         if (Auth::check()) {
-            $list = AnimeList::where(['user_id' => auth()->user()->id, 'anime_id' => $api->AnimeDetail($id)->data->mal_id])->first();
-            $fav = AnimeFavorite::where(['user_id' => auth()->user()->id, 'anime_id' => $api->AnimeDetail($id)->data->mal_id])->first();
+            $list = AnimeList::where(['user_id' => auth()->user()->id, 'anime_id' => $detail->mal_id])->first();
+            $fav = AnimeFavorite::where(['user_id' => auth()->user()->id, 'anime_id' => $detail->mal_id])->first();
         }
 
         // Forbidden Genre
         $genre = '';
-        foreach ($api->AnimeDetail($id)->data->genres as $key => $value) {
+        foreach (($detail->genres ?? []) as $key => $value) {
             $genre .= $value->name . '#';
         }
 
@@ -240,8 +243,8 @@ class ListController extends Controller
                         'title' => 'watch',
                         'list' => $list,
                         'fav' => $fav,
-                        'detail' => $api->AnimeDetail($id)->data,
-                        'videos' => $get_anime_videos->data,
+                        'detail' => $detail,
+                        'videos' => $get_anime_videos->data ?? [],
                         'pagination' => $api->Pagination(request('page'), $get_anime_videos)[0]
                     ]);
             } else if ($menu == 'character') {
@@ -250,8 +253,8 @@ class ListController extends Controller
                         'title' => 'character',
                         'list' => $list,
                         'fav' => $fav,
-                        'detail' => $api->AnimeDetail($id)->data,
-                        'characters' => $api->AnimeCharacter($id)->data,
+                        'detail' => $detail,
+                        'characters' => $api->AnimeCharacter($id)->data ?? [],
                     ]);
             } else if ($menu == 'staff') {
                 return view('detail.staff')
@@ -259,8 +262,8 @@ class ListController extends Controller
                         'title' => 'staff',
                         'list' => $list,
                         'fav' => $fav,
-                        'detail' => $api->AnimeDetail($id)->data,
-                        'staff' => $api->AnimeStaff($id)->data,
+                        'detail' => $detail,
+                        'staff' => $api->AnimeStaff($id)->data ?? [],
                     ]);
             }
         } else {

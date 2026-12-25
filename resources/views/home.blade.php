@@ -23,13 +23,9 @@
             </div>
             @foreach ($top_anime as $top)
             <div class="col-lg-2 col-md-3 col-4 mb-3">
-                <a href="{{ url('anime/'.$top->entry->mal_id.'/'.str_replace(' ', '_', $top->entry->title)) }}" onclick="load()" aria-hidden="true" class="box-anime placeholder-glow" style="overflow: hidden">
-                    @foreach ($top_image as $item)
-                        @if (strtok($item, ',') == $top->entry->mal_id)
-                            <img src="{{ substr($item, strpos($item, ",") + 1) }}" class="img-fluid mb-2 placeholder w-100 h-20"> 
-                        @endif
-                    @endforeach
-                    <div class="text-gray fw-bold fs-small text-truncate">{{ $top->entry->title }}</div>
+                <a href="{{ url('anime/'.$top->mal_id.'/'.str_replace(' ', '_', $top->title)) }}" onclick="load()" aria-hidden="true" class="box-anime placeholder-glow" style="overflow: hidden">
+                    <img src="{{ $top->images->webp->large_image_url }}" class="img-fluid mb-2 placeholder w-100 h-20">
+                    <div class="text-gray fw-bold fs-small text-truncate">{{ $top->title }}</div>
                 </a>
             </div>
             @endforeach
@@ -41,14 +37,12 @@
                 <a href="{{ url('/anime/this-season') }}" class="text-gray fs-small text-hover-blue">view all <i class="fa-solid fa-circle-right"></i></a>
             </div>
             @foreach ($this_season_anime as $this_season)
-                @if ($this_season->popularity <= 855)
                 <div class="col-lg-2 col-md-3 col-4 mb-3">
                     <a href="{{ url('anime/'.$this_season->mal_id.'/'.str_replace(' ', '_', $this_season->title)) }}" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                        <img src="{{ json_decode(json_encode($this_season->images->webp->large_image_url)) }}" class="img-fluid mb-2">
+                        <img src="{{ $this_season->images->webp->large_image_url }}" class="img-fluid mb-2">
                         <div class="text-gray fw-bold fs-small text-truncate">{{ $this_season->title }}</div>
                     </a>
                 </div>
-                @endif
             @endforeach
         </div>
     
@@ -58,14 +52,12 @@
                 <a href="{{ url('/anime/next-season') }}" class="text-gray fs-small text-hover-blue">view all <i class="fa-solid fa-circle-right"></i></a>
             </div>
             @foreach ($next_season_anime as $next_season)
-                @if ($next_season->popularity <= 1196)
                 <div class="col-lg-2 col-md-3 col-4 mb-3">
                     <a href="{{ url('anime/'.$next_season->mal_id.'/'.str_replace(' ', '_', $next_season->title)) }}" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                        <img src="{{ json_decode(json_encode($next_season->images->webp->large_image_url)) }}" class="img-fluid mb-2">
+                        <img src="{{ $next_season->images->webp->large_image_url }}" class="img-fluid mb-2">
                         <div class="text-gray fw-bold fs-small text-truncate">{{ $next_season->title }}</div>
                     </a>
                 </div>
-                @endif
             @endforeach
         </div>
 
