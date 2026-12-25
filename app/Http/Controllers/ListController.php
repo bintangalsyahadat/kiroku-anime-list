@@ -43,11 +43,14 @@ class ListController extends Controller
             if (!array_intersect(explode('#', $genre), $api->ForbiddenGenre())) {
                 if ($value->type == 'TV' || $value->type == 'Movie') {
                     if ($value->images->webp->image_url != 'https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png') {
+                        $safeUrl = e(url('anime/' . $value->mal_id . '/' . str_replace(' ', '_', $value->title)));
+                        $safeImg = e($value->images->webp->image_url);
+                        $safeTitle = e($value->title);
                         $output .= '
                         <div class="col-lg-2 col-md-3 col-4 mb-3">
-                            <a href="' . url('anime/' . $value->mal_id . '/' . str_replace(' ', '_', $value->title)) . '" onclick="load()" class="box-anime" style="overflow: hidden">
-                                <img src="' . $value->images->webp->image_url . '" class="img-fluid mb-2">
-                                <div class="text-gray fw-bold fs-small text-truncate">' . $value->title . '</div>
+                            <a href="' . $safeUrl . '" onclick="load()" class="box-anime" style="overflow: hidden">
+                                <img src="' . $safeImg . '" class="img-fluid mb-2">
+                                <div class="text-gray fw-bold fs-small text-truncate">' . $safeTitle . '</div>
                             </a>
                         </div>
                         ';
@@ -196,11 +199,14 @@ class ListController extends Controller
             if ($rel->relation != 'Adaptation') {
                 foreach (($rel->entry ?? []) as $item) {
                     $relImg = $api->AnimeDetail($item->mal_id)->data->images->webp->large_image_url ?? '';
+                    $safeName = e($item->name);
+                    $safeUrl = e(url('anime/' . $item->mal_id . '/' . str_replace(' ', '_', $item->name)));
+                    $safeImg = e($relImg);
                     $output .= '
-                    <div class="me-2" title="' . $item->name . '" style="width: 120px">
-                        <a href="' . url('anime/' . $item->mal_id . '/' . str_replace(' ', '_', $item->name)) . '" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                            <img src="' . $relImg . '" class="img-fluid mb-2" style="height: 150px; object-fit:cover">
-                            <div class="text-gray fw-bold fs-small text-truncate" style="width: 120px">' . $item->name . '</div>
+                    <div class="me-2" title="' . $safeName . '" style="width: 120px">
+                        <a href="' . $safeUrl . '" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
+                            <img src="' . $safeImg . '" class="img-fluid mb-2" style="height: 150px; object-fit:cover">
+                            <div class="text-gray fw-bold fs-small text-truncate" style="width: 120px">' . $safeName . '</div>
                         </a>
                     </div>
                     ';

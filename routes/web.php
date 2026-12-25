@@ -34,14 +34,14 @@ Route::get('/profile/setting/account', [UserController::class, 'account'])->midd
 // Profile List
 Route::get('/profile/list/{status}', function ($status) {
     if ($status == 'plan-to-watch') {
-        $status = 'Plan To Watch';
+        $status = 'Plan to Watch';
     }
     return view('user.list')
         ->with([
             'title' => $status,
             'list' => AnimeList::where(['user_id' => auth()->user()->id, 'status' => $status])->get()
         ]);
-});
+})->middleware('auth');
 Route::get('/search-list', [UserController::class, 'searchList'])->middleware('auth');
 
 // Profile Favorite
@@ -56,7 +56,7 @@ Route::get('/profile/favorite/{genre}', function ($genre) {
             'genres' => $genres ? $genres->data : [],
             'favorite' => AnimeFavorite::where([['user_id', '=', auth()->user()->id], ['genre', 'Like', '%' . $genre . '%']])->get()
         ]);
-});
+})->middleware('auth');
 Route::get('/search-fav', [UserController::class, 'searchFav'])->middleware('auth');
 
 

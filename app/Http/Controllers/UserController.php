@@ -58,17 +58,24 @@ class UserController extends Controller
                 $status = '<span class="fs-xsmall text-danger text-glow-red"><i class="fa-solid fa-pause"></i></span> ';
             }
 
+            $safeUrl = e(url('anime/' . $item->anime_id . '/' . str_replace(' ', '_', $item->title)));
+            $safeImg = e($item->img);
+            $safeTitle = e($item->title);
+            $safeStatus = e($item->status);
+            $safeId = e($item->anime_id);
+            $payloadSuffix = $safeId . '#' . $safeTitle . '#' . $safeImg;
+
             $output .= '
             <div class="col-lg-4 col-md-3 col-6 mb-3">
                 <div class="card">
-                    <a href="' . url('anime/' . $item->anime_id . '/' . str_replace(' ', '_', $item->title)) . '"><img src="' . $item->img . '" class="card-img-top" style="height: 100px; object-fit:cover"></a>
+                    <a href="' . $safeUrl . '"><img src="' . $safeImg . '" class="card-img-top" style="height: 100px; object-fit:cover"></a>
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="detail text-truncate">
-                                <a href="' . url('anime/' . $item->anime_id . '/' . str_replace(' ', '_', $item->title)) . '" class="card-title fw-bold mb-0">' . $item->title . '</a>
-                                <div class="card-text fs-small user-select-none" id="' . $item->anime_id . '">
+                                <a href="' . $safeUrl . '" class="card-title fw-bold mb-0">' . $safeTitle . '</a>
+                                <div class="card-text fs-small user-select-none" id="' . $safeId . '">
                                     ' . $status . '
-                                    ' . $item->status . '
+                                    ' . $safeStatus . '
                                 </div>
                             </div>
                             <div class="dropdown">
@@ -77,27 +84,27 @@ class UserController extends Controller
                                 </button>
                                 <ul class="dropdown-menu fs-small">
                                 <li>
-                                    <button class="dropdown-item" name="status" value="Completed#' . $item->anime_id . '#' . $item->title . '#' . $item->img . '" onclick="addList(this.value)">
+                                    <button class="dropdown-item" name="status" value="Completed#' . $payloadSuffix . '" onclick="addList(this.value)">
                                     <i class="fa-solid fa-circle-check text-primary text-glow-blue me-1 fs-xsmall"></i> Set as Complete</button>
                                 </li>
                                 <li>
-                                    <button class="dropdown-item" name="status" value="Watching#' . $item->anime_id . '#' . $item->title . '#' . $item->img . '" onclick="addList(this.value)">
+                                    <button class="dropdown-item" name="status" value="Watching#' . $payloadSuffix . '" onclick="addList(this.value)">
                                     <i class="fa-solid fa-play text-success text-glow-green me-1 fs-xsmall"></i> Set as Watching</button>
                                 </li>
                                 <li>
-                                    <button class="dropdown-item" name="status" value="Plan to Watch#' . $item->anime_id . '#' . $item->title . '#' . $item->img . '" onclick="addList(this.value)">
+                                    <button class="dropdown-item" name="status" value="Plan to Watch#' . $payloadSuffix . '" onclick="addList(this.value)">
                                     <i class="fa-solid fa-list-check text-warning text-glow-yellow me-1 fs-xsmall"></i> Set as Plan to Watch</button>
                                 </li>
                                 <li>
-                                    <button class="dropdown-item" name="status" value="Rewatching#' . $item->anime_id . '#' . $item->title . '#' . $item->img . '" onclick="addList(this.value)">
+                                    <button class="dropdown-item" name="status" value="Rewatching#' . $payloadSuffix . '" onclick="addList(this.value)">
                                     <i class="fa-solid fa-repeat text-success text-glow-green me-1 fs-xsmall"></i> Set as Rewatching</button>
                                 </li>
                                 <li>
-                                    <button class="dropdown-item" name="status" value="Paused#' . $item->anime_id . '#' . $item->title . '#' . $item->img . '" onclick="addList(this.value)">
+                                    <button class="dropdown-item" name="status" value="Paused#' . $payloadSuffix . '" onclick="addList(this.value)">
                                     <i class="fa-solid fa-pause text-danger text-glow-red me-1 fs-xsmall"></i> Set as Paused</button>
                                 </li>
                                 <li>
-                                    <button class="dropdown-item" name="status" value="Dropped#' . $item->anime_id . '#' . $item->title . '#' . $item->img . '" onclick="addList(this.value)">
+                                    <button class="dropdown-item" name="status" value="Dropped#' . $payloadSuffix . '" onclick="addList(this.value)">
                                     <i class="fa-solid fa-x text-danger text-glow-red me-1 fs-xsmall"></i> Dropped</button>
                                 </li>
                                 </ul>
@@ -142,11 +149,14 @@ class UserController extends Controller
         }
 
         foreach ($fav as $item) {
+            $safeUrl = e(url('anime/' . $item->anime_id . '/' . str_replace(' ', '_', $item->title)));
+            $safeImg = e($item->img);
+            $safeTitle = e($item->title);
             $output .= '
             <div class="col-lg-2 col-md-3 col-4 mb-3">
-                <a href="' . url('anime/' . $item->anime_id . '/' . str_replace(' ', '_', $item->title)) . '" onclick="load()" class="box-anime bg-white">
-                    <img src="' . $item->img . '" class="img-fluid mb-2" style="height: 170px; object-fit: cover">
-                    <div class="text-gray fw-bold fs-small text-truncate">' . $item->title . '</div>
+                <a href="' . $safeUrl . '" onclick="load()" class="box-anime bg-white">
+                    <img src="' . $safeImg . '" class="img-fluid mb-2" style="height: 170px; object-fit: cover">
+                    <div class="text-gray fw-bold fs-small text-truncate">' . $safeTitle . '</div>
                 </a>
             </div>
             ';
@@ -238,12 +248,14 @@ class UserController extends Controller
     {
         $user = User::find(auth()->user()->id);
         $validasi = $request->validate([
-            'avatar' => 'required|image|file|max:3000|dimensions:ratio=0/0'
+            'avatar' => 'required|image|file|max:3000'
         ]);
 
         if ($request->file('avatar')) {
             $validasi['avatar'] = $request->file('avatar')->store('image');
-            File::delete('storage/' . $user->avatar);
+            if (!empty($user->avatar)) {
+                File::delete('storage/' . $user->avatar);
+            }
 
             DB::table('users')
                 ->where('id', auth()->user()->id)
@@ -258,7 +270,9 @@ class UserController extends Controller
     public function avatarDelete()
     {
         $user = User::find(auth()->user()->id);
-        File::delete('storage/' . $user->avatar);
+        if (!empty($user->avatar)) {
+            File::delete('storage/' . $user->avatar);
+        }
         $user->avatar = '';
         $delete = $user->save();
 
@@ -278,7 +292,9 @@ class UserController extends Controller
 
         if ($request->file('banner')) {
             $validasi['banner'] = $request->file('banner')->store('image');
-            File::delete('storage/' . $user->banner);
+            if (!empty($user->banner)) {
+                File::delete('storage/' . $user->banner);
+            }
 
             DB::table('users')
                 ->where('id', auth()->user()->id)
@@ -293,7 +309,9 @@ class UserController extends Controller
     public function bannerDelete()
     {
         $user = User::find(auth()->user()->id);
-        File::delete('storage/' . $user->banner);
+        if (!empty($user->banner)) {
+            File::delete('storage/' . $user->banner);
+        }
         $user->banner = '';
         $delete = $user->save();
 

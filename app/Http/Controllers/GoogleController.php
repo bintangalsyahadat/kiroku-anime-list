@@ -7,6 +7,7 @@ use App\Providers\RouteServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 
 class GoogleController extends Controller
@@ -33,7 +34,7 @@ class GoogleController extends Controller
                     'google_id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'password' => Hash::make($user->id)
+                    'password' => Hash::make(Str::random(32))
                 ]);
 
                 Auth::login($newUser);
