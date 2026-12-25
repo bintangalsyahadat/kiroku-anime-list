@@ -6,6 +6,7 @@ use App\Models\AnimeFavorite;
 use App\Models\AnimeList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Redirect;
 
 class ListController extends Controller
@@ -13,18 +14,17 @@ class ListController extends Controller
     public function index()
     {
         $api = new ApiController();
-        $genres = $api->genre();
-        $get_top_anime = $api->TopAnime(page: 1);
+        $bundle = $api->getHomeBundle();
 
         return view('home')
             ->with([
                 'title' => 'home',
-                'genres' => $genres->data ?? [],
+                'genres' => $bundle['genres']->data ?? [],
                 'forbidden_genre' => $api->ForbiddenGenre(),
-                'all_anime' => $api->GetAnime(url: 'https://api.tenrai.org/v1/top/anime?filter=bypopularity', page: 1, limit: 6)->data ?? [],
-                'top_anime' => !empty($get_top_anime->data) ? array_slice($get_top_anime->data, 0, 6) : [],
-                'this_season_anime' => $api->GetAnime(url: 'https://api.tenrai.org/v1/seasons/now', page: 1, limit: 6)->data ?? [],
-                'next_season_anime' => $api->GetAnime(url: 'https://api.tenrai.org/v1/seasons/upcoming', page: 1, limit: 6)->data ?? [],
+                'all_anime' => $bundle['popular']->data ?? [],
+                'top_anime' => !empty($bundle['top']->data) ? array_slice($bundle['top']->data, 0, 6) : [],
+                'this_season_anime' => $bundle['now']->data ?? [],
+                'next_season_anime' => $bundle['upcoming']->data ?? [],
             ]);
     }
 
@@ -149,7 +149,8 @@ class ListController extends Controller
     public function Detail($id, $title)
     {
         $api = new ApiController();
-        $detail = $api->AnimeDetail($id)->data ?? null;
+        $bundle = $api->getDetailBundle($id);
+        $detail = $bundle['detail']->data ?? null;
         if (!$detail) {
             abort(404);
         }
@@ -168,10 +169,10 @@ class ListController extends Controller
         }
 
         if (!array_intersect(explode('#', $genre), $api->ForbiddenGenre())) {
-            $char = $api->AnimeCharacter($id)->data ?? [];
-            $staff = $api->AnimeStaff($id)->data ?? [];
-            $recomended = $api->Recomended($id)->data ?? [];
-            $watchEpisodes = $api->Watch($id)->data->episodes ?? [];
+            $char = $bundle['characters']->data ?? [];
+            $staff = $bundle['staff']->data ?? [];
+            $recomended = $bundle['recommendations']->data ?? [];
+            $watchEpisodes = $bundle['videos']->data->episodes ?? [];
 
             return view('detail.overview')
                 ->with([
@@ -181,7 +182,7 @@ class ListController extends Controller
                     'detail' => $detail,
                     'characters' => array_slice($char, 0, 6),
                     'staff' => array_slice($staff, 0, 4),
-                    'statistics' => $api->AnimeStatistics($id)->data ?? null,
+                    'statistics' => $bundle['statistics']->data ?? null,
                     'recomended' => array_slice($recomended, 0, 6),
                     'videos' => array_slice($watchEpisodes, 0, 6),
                 ]);
@@ -192,27 +193,41 @@ class ListController extends Controller
 
     public function RelationImage(Request $request)
     {
-        $api = new ApiController();
-        $output = '';
+        $animeId = (int) $request->id;
+        $output = Cache::remember('rel_html_' . $animeId, 3600, function () use ($animeId) {
+            $api = new ApiController();
+            $relations = $api->AnimeRelations($animeId)->data ?? [];
 
-        foreach (($api->AnimeRelations($request->id)->data ?? []) as $key => $rel) {
-            if ($rel->relation != 'Adaptation') {
-                foreach (($rel->entry ?? []) as $item) {
-                    $relImg = $api->AnimeDetail($item->mal_id)->data->images->webp->large_image_url ?? '';
-                    $safeName = e($item->name);
-                    $safeUrl = e(url('anime/' . $item->mal_id . '/' . str_replace(' ', '_', $item->name)));
-                    $safeImg = e($relImg);
-                    $output .= '
-                    <div class="me-2" title="' . $safeName . '" style="width: 120px">
-                        <a href="' . $safeUrl . '" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                            <img src="' . $safeImg . '" class="img-fluid mb-2" style="height: 150px; object-fit:cover">
-                            <div class="text-gray fw-bold fs-small text-truncate" style="width: 120px">' . $safeName . '</div>
-                        </a>
-                    </div>
-                    ';
+            $entries = [];
+            $ids = [];
+            foreach ($relations as $rel) {
+                if ($rel->relation != 'Adaptation') {
+                    foreach (($rel->entry ?? []) as $item) {
+                        $entries[] = $item;
+                        $ids[] = $item->mal_id;
+                    }
                 }
             }
-        }
+
+            $details = !empty($ids) ? $api->getAnimeDetailsBatch(array_unique($ids)) : [];
+            $html = '';
+            foreach ($entries as $item) {
+                $relImg = $details[(string) $item->mal_id]->data->images->webp->large_image_url ?? '';
+                $safeName = e($item->name);
+                $safeUrl = e(url('anime/' . $item->mal_id . '/' . str_replace(' ', '_', $item->name)));
+                $safeImg = e($relImg);
+                $html .= '
+                <div class="me-2" title="' . $safeName . '" style="width: 120px">
+                    <a href="' . $safeUrl . '" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
+                        <img src="' . $safeImg . '" loading="lazy" class="img-fluid mb-2" style="height: 150px; object-fit:cover">
+                        <div class="text-gray fw-bold fs-small text-truncate" style="width: 120px">' . $safeName . '</div>
+                    </a>
+                </div>
+                ';
+            }
+
+            return $html;
+        });
 
         return response()->json([
             'status' => 200,

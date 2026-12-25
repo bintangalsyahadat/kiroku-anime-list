@@ -71,7 +71,7 @@
                     <div class="col-lg-6 col-sm-12 mb-3">
                         <div class="bg-light d-flex justify-content-between">
                             <div class="d-flex">
-                                <img src="{{ $character->character->images->webp->image_url }}" width="50px" alt="" style="object-fit: cover">
+                                <img src="{{ $character->character->images->webp->image_url }}" loading="lazy" width="50px" alt="" style="object-fit: cover">
                                 <div class="d-block mx-2 my-2">
                                     <div class="text-gray fw-bold fs-small">{{ $character->character->name }}</div>
                                     <div class="text-gray fs-xsmall">{{ $character->role }}</div>
@@ -84,7 +84,7 @@
                                     <div class="text-gray fw-bold fs-small">{{ $value->person->name }}</div>
                                     <div class="text-gray fs-xsmall">Voice Actor</div>
                                 </div>
-                                <img src="{{ $value->person->images->jpg->image_url }}" width="50px" alt="">
+                                <img src="{{ $value->person->images->jpg->image_url }}" loading="lazy" width="50px" alt="">
                                 @endif
                                 @endforeach
                             </div>
@@ -100,7 +100,7 @@
                     @foreach ($staff as $person)
                     <div class="col-lg-6 col-sm-12 mb-3">
                         <div class="bg-light d-flex">
-                            <img src="{{ $person->person->images->jpg->image_url }}" width="50px" alt="" style="object-fit: cover">
+                            <img src="{{ $person->person->images->jpg->image_url }}" loading="lazy" width="50px" alt="" style="object-fit: cover">
                             <div class="d-block mx-2 my-2">
                                 <div class="text-gray fw-bold fs-small mb-3">{{ $person->person->name }}</div>
                                 <div class="text-gray fs-xsmall">{{ $person->positions[0] }}</div>
@@ -145,7 +145,7 @@
                     @foreach ($videos as $video)
                     <div class="col-lg-2 col-md-3 col-4 mb-3">
                         <a href="{{ $video->url }}" target="_blank" class="box-anime bg-white" style="overflow: hidden">
-                            <img src="{{ ($video->images->jpg->image_url == null) ? '/asset/img/video.png' : $video->images->jpg->image_url }}" class="img-fluid mb-2">
+                            <img src="{{ ($video->images->jpg->image_url == null) ? '/asset/img/video.png' : $video->images->jpg->image_url }}" loading="lazy" class="img-fluid mb-2">
                             <div class="text-gray fw-bold fs-small text-truncate">{{ $video->episode }} - {{ $video->title }}</div>
                         </a>
                     </div>
@@ -163,7 +163,7 @@
                     @foreach ($recomended as $recomend)
                     <div class="col-lg-2 col-md-3 col-4 mb-3">
                         <a href="{{ url('anime/'.$recomend->entry->mal_id.'/'.str_replace(' ', '_', $recomend->entry->title)) }}" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                            <img src="{{ json_decode(json_encode($recomend->entry->images->webp->large_image_url)) }}" class="img-fluid mb-2">
+                            <img src="{{ json_decode(json_encode($recomend->entry->images->webp->large_image_url)) }}" loading="lazy" class="img-fluid mb-2">
                             <div class="text-gray fw-bold fs-small text-truncate">{{ $recomend->entry->title }}</div>
                         </a>
                     </div>

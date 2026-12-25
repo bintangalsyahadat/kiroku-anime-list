@@ -23,7 +23,7 @@
             @foreach ($data as $item)
             <div class="col-lg-2 col-md-3 col-4 mb-3">
                 <a href="{{ url('anime/'.$item->mal_id.'/'. str_replace(' ', '_', $item->title)) }}" onclick="load()" class="box-anime placeholder-glow" style="overflow: hidden">
-                    <img src="{{ $item->images->webp->large_image_url }}" class="img-fluid mb-2 placeholder w-100 h-200">
+                    <img src="{{ $item->images->webp->large_image_url }}" loading="lazy" class="img-fluid mb-2 placeholder w-100 h-200">
                     <div class="text-gray fw-bold fs-small text-truncate">{{ $item->title }}</div>
                 </a>
             </div>

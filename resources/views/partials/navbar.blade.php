@@ -1,7 +1,7 @@
 <nav class="navbar navbar-dark navbar-expand-lg bg-main sticky-top">
     <div class="container">
         <a class="navbar-brand" href="{{ url('/') }}">
-            <img src="{{ url('/asset/img/logo.png') }}" width="40px" alt="Munn Anime">
+            <img src="{{ url('/asset/img/logo.png') }}" width="40px" alt="Kiroku" class="rounded">
         </a>
         <button class="navbar-toggler shadow-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>

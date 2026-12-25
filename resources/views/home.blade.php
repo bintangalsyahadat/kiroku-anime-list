@@ -24,7 +24,7 @@
             @foreach ($top_anime as $top)
             <div class="col-lg-2 col-md-3 col-4 mb-3">
                 <a href="{{ url('anime/'.$top->mal_id.'/'.str_replace(' ', '_', $top->title)) }}" onclick="load()" aria-hidden="true" class="box-anime placeholder-glow" style="overflow: hidden">
-                    <img src="{{ $top->images->webp->large_image_url }}" class="img-fluid mb-2 placeholder w-100 h-20">
+                    <img src="{{ $top->images->webp->large_image_url }}" loading="lazy" class="img-fluid mb-2 placeholder w-100 h-20">
                     <div class="text-gray fw-bold fs-small text-truncate">{{ $top->title }}</div>
                 </a>
             </div>
@@ -39,7 +39,7 @@
             @foreach ($this_season_anime as $this_season)
                 <div class="col-lg-2 col-md-3 col-4 mb-3">
                     <a href="{{ url('anime/'.$this_season->mal_id.'/'.str_replace(' ', '_', $this_season->title)) }}" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                        <img src="{{ $this_season->images->webp->large_image_url }}" class="img-fluid mb-2">
+                        <img src="{{ $this_season->images->webp->large_image_url }}" loading="lazy" class="img-fluid mb-2">
                         <div class="text-gray fw-bold fs-small text-truncate">{{ $this_season->title }}</div>
                     </a>
                 </div>
@@ -54,7 +54,7 @@
             @foreach ($next_season_anime as $next_season)
                 <div class="col-lg-2 col-md-3 col-4 mb-3">
                     <a href="{{ url('anime/'.$next_season->mal_id.'/'.str_replace(' ', '_', $next_season->title)) }}" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                        <img src="{{ $next_season->images->webp->large_image_url }}" class="img-fluid mb-2">
+                        <img src="{{ $next_season->images->webp->large_image_url }}" loading="lazy" class="img-fluid mb-2">
                         <div class="text-gray fw-bold fs-small text-truncate">{{ $next_season->title }}</div>
                     </a>
                 </div>
@@ -69,7 +69,7 @@
             @foreach ($all_anime as $all)
             <div class="col-lg-2 col-md-3 col-4 mb-3">
                 <a href="{{ url('anime/'.$all->mal_id.'/'.str_replace(' ', '_', $all->title)) }}" onclick="load()" class="box-anime bg-white" style="overflow: hidden">
-                    <img src="{{ json_decode(json_encode($all->images->webp->large_image_url)) }}" class="img-fluid mb-2">
+                    <img src="{{ json_decode(json_encode($all->images->webp->large_image_url)) }}" loading="lazy" class="img-fluid mb-2">
                     <div class="text-gray fw-bold fs-small text-truncate">{{ $all->title }}</div>
                 </a>
             </div>

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Munn Anime List</title>
+    <title>Kiroku</title>
     <link rel="icon" href="{{ url('/asset/img/icon.png') }}">
 
     <link rel="stylesheet" href="/css/style.css">
@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.2/css/all.min.css" integrity="sha512-1sCRPdkRXhBV2PBLUdRb4tMg1w2YPf37qatUFeS7zlBy7jJI8Lf4VHwWfZZfpXtYSLy85pkm9GaYVYMfw5BC1A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     @yield('css')
   </head>
-  <body>
+  <body class="d-flex flex-column min-vh-100">
     <div class="loading d-none" style="user-select: none">
       <div class="text-light overpass text-center position-absolute"><img src="{{ url('/asset/img/load.gif') }}" width="80px">Loading...</div>
     </div>

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
@@ -33,6 +35,132 @@ class ApiController extends Controller
         }
 
         return $fallback ?? (object) ['data' => []];
+    }
+
+    /**
+     * Fetch multiple Tenrai API URLs concurrently in rate-limit-friendly chunks.
+     *
+     * @param array<string, array{url: string, ttl?: int, fallback?: object}> $requests
+     * @return array<string, mixed>
+     */
+    private function fetchPool(array $requests): array
+    {
+        $results = [];
+        $misses = [];
+
+        foreach ($requests as $key => $item) {
+            $cacheKey = 'tenrai_' . md5($item['url']);
+            if (Cache::has($cacheKey)) {
+                $results[$key] = Cache::get($cacheKey);
+            } else {
+                $misses[$key] = $item;
+            }
+        }
+
+        // Chunk by 4 to respect Tenrai public rate limit (4 req/sec)
+        foreach (array_chunk($misses, 4, true) as $chunk) {
+            $responses = Http::pool(function (Pool $pool) use ($chunk) {
+                $calls = [];
+                foreach ($chunk as $key => $item) {
+                    $calls[] = $pool->as($key)->timeout(10)->get($item['url']);
+                }
+                return $calls;
+            });
+
+            foreach ($chunk as $key => $item) {
+                $resp = $responses[$key] ?? null;
+                $decoded = null;
+                if ($resp instanceof Response && $resp->successful()) {
+                    $decoded = json_decode($resp->body());
+                    if ($decoded !== null) {
+                        Cache::put('tenrai_' . md5($item['url']), $decoded, $item['ttl'] ?? 600);
+                    }
+                }
+                $results[$key] = $decoded ?? ($item['fallback'] ?? (object) ['data' => []]);
+            }
+        }
+
+        return $results;
+    }
+
+    public function getHomeBundle(): array
+    {
+        return $this->fetchPool([
+            'genres' => [
+                'url' => self::BASE_URL . '/genres/anime',
+                'ttl' => 3600,
+                'fallback' => (object) ['data' => []],
+            ],
+            'top' => [
+                'url' => self::BASE_URL . '/top/anime?page=1',
+                'ttl' => 600,
+                'fallback' => $this->emptyPaginatedFallback(),
+            ],
+            'popular' => [
+                'url' => self::BASE_URL . '/top/anime?filter=bypopularity&page=1&limit=6',
+                'ttl' => 600,
+                'fallback' => $this->emptyPaginatedFallback(),
+            ],
+            'now' => [
+                'url' => self::BASE_URL . '/seasons/now?page=1&limit=6',
+                'ttl' => 600,
+                'fallback' => $this->emptyPaginatedFallback(),
+            ],
+            'upcoming' => [
+                'url' => self::BASE_URL . '/seasons/upcoming?page=1&limit=6',
+                'ttl' => 600,
+                'fallback' => $this->emptyPaginatedFallback(),
+            ],
+        ]);
+    }
+
+    public function getDetailBundle($id): array
+    {
+        return $this->fetchPool([
+            'detail' => [
+                'url' => self::BASE_URL . '/anime/' . $id . '/full',
+                'ttl' => 600,
+                'fallback' => (object) ['data' => null],
+            ],
+            'characters' => [
+                'url' => self::BASE_URL . '/anime/' . $id . '/characters',
+                'ttl' => 600,
+                'fallback' => (object) ['data' => []],
+            ],
+            'staff' => [
+                'url' => self::BASE_URL . '/anime/' . $id . '/staff',
+                'ttl' => 600,
+                'fallback' => (object) ['data' => []],
+            ],
+            'statistics' => [
+                'url' => self::BASE_URL . '/anime/' . $id . '/statistics',
+                'ttl' => 600,
+                'fallback' => (object) ['data' => null],
+            ],
+            'recommendations' => [
+                'url' => self::BASE_URL . '/anime/' . $id . '/recommendations',
+                'ttl' => 600,
+                'fallback' => (object) ['data' => []],
+            ],
+            'videos' => [
+                'url' => self::BASE_URL . '/anime/' . $id . '/videos',
+                'ttl' => 600,
+                'fallback' => (object) ['data' => (object) ['episodes' => []]],
+            ],
+        ]);
+    }
+
+    public function getAnimeDetailsBatch(array $ids): array
+    {
+        $requests = [];
+        foreach ($ids as $id) {
+            $requests[(string) $id] = [
+                'url' => self::BASE_URL . '/anime/' . $id . '/full',
+                'ttl' => 3600,
+                'fallback' => (object) ['data' => null],
+            ];
+        }
+        return $this->fetchPool($requests);
     }
 
     private function emptyPaginatedFallback(): object

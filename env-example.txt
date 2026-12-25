@@ -1,4 +1,4 @@
-APP_NAME="Munn Anime List"
+APP_NAME="Kiroku"
 APP_ENV=local
 APP_KEY=base64:Hfolb81UK6hKa8LHSkDSPWpYx/cn+KK5qKk9NYnh2H0=
 APP_DEBUG=false
